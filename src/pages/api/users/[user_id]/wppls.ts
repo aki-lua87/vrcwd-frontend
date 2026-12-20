@@ -14,7 +14,9 @@ export const GET: APIRoute = async ({ params, request }) => {
   }
 
   try {
-    const url = `${baseUrl}/v2/users/${user_id}/items/wppls`;
+    const sorttype = new URL(request.url).searchParams.get('sorttype');
+    const query = sorttype ? `?sorttype=${encodeURIComponent(sorttype)}` : '';
+    const url = `${baseUrl}/v2/users/${user_id}/items/wppls${query}`;
     const response = await fetch(url, {
       method: 'GET',
       headers: {
