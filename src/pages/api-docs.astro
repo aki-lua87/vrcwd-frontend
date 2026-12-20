@@ -125,7 +125,12 @@ import Footer from "../components/Footer.astro";
 				color: #333;
 			}
 
+			code {
+				overflow-wrap: anywhere;
+			}
+
 			.api-endpoint {
+				overflow-wrap: anywhere;
 				background: #e8f5e8;
 				padding: 0.75rem;
 				border-radius: 6px;
@@ -149,7 +154,137 @@ import Footer from "../components/Footer.astro";
 					>から行えます。
 				</p>
 
+				<p>APIキーは、リクエストヘッダーで送信します。</p>
+				<pre>Authorization: Bearer [APIキー]</pre>
+				<div class="highlight">
+					APIキーを使うと、非公開を含む自分のフォルダの閲覧、フォルダの作成、ワールドの追加ができます。他の人に教えないでください。知られてしまった場合は、設定ページで削除して作り直してください。
+				</div>
+
 				<h2>エンドポイント</h2>
+				<p>
+					ベースURLは <code>https://api.vrcwd.akakitune87.net</code> です。自分のフォルダを、公開・非公開を問わず操作できます。フォルダIDは8桁の文字列です。
+				</p>
+
+				<div class="feature-card">
+					<h3>フォルダ一覧の取得</h3>
+					<div class="api-endpoint">GET /v3/folders</div>
+					<p>フォルダの一覧を、ダッシュボードと同じ順番で返します。</p>
+
+					<h4>レスポンス例 (200)</h4>
+					<pre>&lbrace;
+  "folders": [
+    &lbrace;
+      "folder_id": "00000001",
+      "folder_name": "お気に入り",
+      "is_private": true,
+      "comment": null,
+      "created_at": "2025-07-01T12:52:12.000Z",
+      "updated_at": "2025-07-01T12:52:12.000Z"
+    &rbrace;
+  ]
+&rbrace;</pre>
+				</div>
+
+				<div class="feature-card">
+					<h3>フォルダの追加</h3>
+					<div class="api-endpoint">POST /v3/folders</div>
+					<p>フォルダを作成し、作成したフォルダを返します (201)。</p>
+
+					<h4>リクエストボディ</h4>
+					<pre>&lbrace;
+  "folder_name": "行きたいワールド",
+  "is_private": true,
+  "comment": "コメント"
+&rbrace;</pre>
+					<ul>
+						<li><code>folder_name</code>: フォルダ名（必須）</li>
+						<li><code>is_private</code>: 非公開にするか（省略時は <code>true</code>）</li>
+						<li><code>comment</code>: コメント（省略可）</li>
+					</ul>
+				</div>
+
+				<div class="feature-card">
+					<h3>フォルダ内アイテムの取得</h3>
+					<div class="api-endpoint">GET /v3/folders/[folder_id]/items</div>
+					<p>フォルダ内のワールドを、追加日時の古い順に返します。</p>
+
+					<h4>レスポンス例 (200)</h4>
+					<pre>&lbrace;
+  "items": [
+    &lbrace;
+      "id": 935,
+      "world_id": "wrld_11111111-2222-3333-4444-555555555555",
+      "world_name": "world_name",
+      "world_description": "world_description",
+      "world_author_name": "world_author_name",
+      "world_thumbnail_image_url": "world_thumbnail_image_url",
+      "comment": "comment",
+      "addition_at": "2025-07-01T12:52:12.000Z",
+      "created_at": "2025-07-01T12:52:12.000Z",
+      "updated_at": "2025-07-01T12:52:12.000Z"
+    &rbrace;
+  ]
+&rbrace;</pre>
+				</div>
+
+				<div class="feature-card">
+					<h3>フォルダ内アイテムの登録</h3>
+					<div class="api-endpoint">POST /v3/folders/[folder_id]/items</div>
+					<p>フォルダにワールドを追加します。</p>
+
+					<h4>リクエストボディ</h4>
+					<pre>&lbrace;
+  "world_id": "wrld_11111111-2222-3333-4444-555555555555",
+  "comment": "コメント",
+  "addition_at": 1751374332
+&rbrace;</pre>
+					<ul>
+						<li><code>world_id</code>: ワールドID（必須）</li>
+						<li><code>comment</code>: コメント（省略可）</li>
+						<li>
+							<code>addition_at</code>: 追加日時。UNIX時間の秒（省略時は現在の日時）
+						</li>
+					</ul>
+					<h4>レスポンス例</h4>
+					<pre>&lbrace;
+  "item_id": 935,
+  "folder_id": "00000001",
+  "world_id": "wrld_11111111-2222-3333-4444-555555555555",
+  "created": true
+&rbrace;</pre>
+					<p>
+						新しく追加した場合は201、追加済みの場合は200で <code>created</code> が <code>false</code> になります。追加済みのコメントは変更されません。
+					</p>
+				</div>
+
+				<div class="feature-card">
+					<h3>エラー</h3>
+					<p>エラーの種類は <code>code</code> で判別できます。</p>
+					<pre>&lbrace;
+  "error": &lbrace;
+    "code": "FOLDER_NOT_FOUND",
+    "message": "Folder not found"
+  &rbrace;
+&rbrace;</pre>
+					<ul>
+						<li><code>INVALID_REQUEST</code> (400): リクエストの内容が正しくない</li>
+						<li><code>UNAUTHORIZED</code> (401): APIキーがない、または無効</li>
+						<li><code>NOT_FOUND</code> (404): エンドポイントが存在しない</li>
+						<li><code>FOLDER_NOT_FOUND</code> (404): 自分のフォルダに、指定したIDがない</li>
+						<li>
+							<code>WORLD_NOT_FOUND</code> (404): ワールドが存在しない、または情報を取得できない
+						</li>
+						<li>
+							<code>FOLDER_ALREADY_EXISTS</code> (409): 同じ名前のフォルダがある
+						</li>
+						<li><code>INTERNAL_ERROR</code> (500): サーバー側のエラー</li>
+					</ul>
+				</div>
+
+				<h2>以前のエンドポイント (v2)</h2>
+				<p>
+					引き続き使えます。アイテムの追加を新しく実装する場合は、APIキーがURLに残らない上記のAPIをおすすめします。
+				</p>
 
 				<div class="feature-card">
 					<h3>フォルダアイテム取得 (公開フォルダのみ)</h3>
@@ -214,7 +349,7 @@ import Footer from "../components/Footer.astro";
 				<div class="highlight">
 					<ul>
 						<li>
-							フォルダIDはフォルダの共有ページから確認できます
+							フォルダIDは、フォルダ一覧の取得API、またはフォルダの共有ページから確認できます
 						</li>
 						<li>APIキーは設定ページから取得してください</li>
 						<li>レート制限が適用される場合があります</li>
