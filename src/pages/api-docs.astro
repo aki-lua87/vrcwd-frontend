@@ -157,7 +157,7 @@ import Footer from "../components/Footer.astro";
 				<p>APIキーは、リクエストヘッダーで送信します。</p>
 				<pre>Authorization: Bearer [APIキー]</pre>
 				<div class="highlight">
-					APIキーを使うと、非公開を含む自分のフォルダの閲覧、フォルダの作成、ワールドの追加ができます。他の人に教えないでください。知られてしまった場合は、設定ページで削除して作り直してください。
+					APIキーを使うと、非公開を含む自分のフォルダの閲覧、フォルダの作成と変更、ワールドの追加と削除ができます。他の人に教えないでください。知られてしまった場合は、設定ページで削除して作り直してください。
 				</div>
 
 				<h2>エンドポイント</h2>
@@ -177,9 +177,7 @@ import Footer from "../components/Footer.astro";
       "folder_id": "00000001",
       "folder_name": "お気に入り",
       "is_private": true,
-      "comment": null,
-      "created_at": "2025-07-01T12:52:12.000Z",
-      "updated_at": "2025-07-01T12:52:12.000Z"
+      "comment": null
     &rbrace;
   ]
 &rbrace;</pre>
@@ -204,6 +202,22 @@ import Footer from "../components/Footer.astro";
 				</div>
 
 				<div class="feature-card">
+					<h3>フォルダの更新</h3>
+					<div class="api-endpoint">PUT /v3/folders/[folder_id]</div>
+					<p>指定した項目だけを変更し、変更後のフォルダを返します (200)。</p>
+
+					<h4>リクエストボディ</h4>
+					<pre>&lbrace;
+  "folder_name": "新しいフォルダ名",
+  "is_private": false,
+  "comment": "コメント"
+&rbrace;</pre>
+					<p>
+						いずれか1つ以上を指定します。<code>comment</code> に <code>null</code> を指定すると、コメントを消去します。
+					</p>
+				</div>
+
+				<div class="feature-card">
 					<h3>フォルダ内アイテムの取得</h3>
 					<div class="api-endpoint">GET /v3/folders/[folder_id]/items</div>
 					<p>フォルダ内のワールドを、追加日時の古い順に返します。</p>
@@ -212,16 +226,12 @@ import Footer from "../components/Footer.astro";
 					<pre>&lbrace;
   "items": [
     &lbrace;
-      "id": 935,
       "world_id": "wrld_11111111-2222-3333-4444-555555555555",
       "world_name": "world_name",
       "world_description": "world_description",
       "world_author_name": "world_author_name",
       "world_thumbnail_image_url": "world_thumbnail_image_url",
-      "comment": "comment",
-      "addition_at": "2025-07-01T12:52:12.000Z",
-      "created_at": "2025-07-01T12:52:12.000Z",
-      "updated_at": "2025-07-01T12:52:12.000Z"
+      "comment": "comment"
     &rbrace;
   ]
 &rbrace;</pre>
@@ -230,24 +240,19 @@ import Footer from "../components/Footer.astro";
 				<div class="feature-card">
 					<h3>フォルダ内アイテムの登録</h3>
 					<div class="api-endpoint">POST /v3/folders/[folder_id]/items</div>
-					<p>フォルダにワールドを追加します。</p>
+					<p>フォルダにワールドを追加します。追加日時は現在の日時になります。</p>
 
 					<h4>リクエストボディ</h4>
 					<pre>&lbrace;
   "world_id": "wrld_11111111-2222-3333-4444-555555555555",
-  "comment": "コメント",
-  "addition_at": 1751374332
+  "comment": "コメント"
 &rbrace;</pre>
 					<ul>
 						<li><code>world_id</code>: ワールドID（必須）</li>
 						<li><code>comment</code>: コメント（省略可）</li>
-						<li>
-							<code>addition_at</code>: 追加日時。UNIX時間の秒（省略時は現在の日時）
-						</li>
 					</ul>
 					<h4>レスポンス例</h4>
 					<pre>&lbrace;
-  "item_id": 935,
   "folder_id": "00000001",
   "world_id": "wrld_11111111-2222-3333-4444-555555555555",
   "created": true
@@ -255,6 +260,31 @@ import Footer from "../components/Footer.astro";
 					<p>
 						新しく追加した場合は201、追加済みの場合は200で <code>created</code> が <code>false</code> になります。追加済みのコメントは変更されません。
 					</p>
+				</div>
+
+				<div class="feature-card">
+					<h3>フォルダ内アイテムの更新</h3>
+					<div class="api-endpoint">PUT /v3/folders/[folder_id]/items/[world_id]</div>
+					<p>ワールドに付けたコメントを変更します。</p>
+
+					<h4>リクエストボディ</h4>
+					<pre>&lbrace;
+  "comment": "新しいコメント"
+&rbrace;</pre>
+					<p><code>null</code> を指定すると、コメントを消去します。</p>
+
+					<h4>レスポンス例 (200)</h4>
+					<pre>&lbrace;
+  "folder_id": "00000001",
+  "world_id": "wrld_11111111-2222-3333-4444-555555555555",
+  "comment": "新しいコメント"
+&rbrace;</pre>
+				</div>
+
+				<div class="feature-card">
+					<h3>フォルダ内アイテムの削除</h3>
+					<div class="api-endpoint">DELETE /v3/folders/[folder_id]/items/[world_id]</div>
+					<p>フォルダからワールドを外します。成功すると、本文のない204を返します。</p>
 				</div>
 
 				<div class="feature-card">
@@ -271,6 +301,7 @@ import Footer from "../components/Footer.astro";
 						<li><code>UNAUTHORIZED</code> (401): APIキーがない、または無効</li>
 						<li><code>NOT_FOUND</code> (404): エンドポイントが存在しない</li>
 						<li><code>FOLDER_NOT_FOUND</code> (404): 自分のフォルダに、指定したIDがない</li>
+						<li><code>ITEM_NOT_FOUND</code> (404): フォルダに、指定したワールドがない</li>
 						<li>
 							<code>WORLD_NOT_FOUND</code> (404): ワールドが存在しない、または情報を取得できない
 						</li>
