@@ -17,5 +17,8 @@
     "crypto-js": "^4.2.0",
     "firebase": "^11.10.0",
     "svelte": "^5.34.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
   }
 }
