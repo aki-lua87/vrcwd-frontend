@@ -1,0 +1,60 @@
+name: Browser regression
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playwright:
+    runs-on: ubuntu-24.04
+    # Match the Ubuntu 22.04 font stack used for the WSL screenshots.
+    container: ubuntu:22.04
+    timeout-minutes: 15
+    steps:
+      - name: Install Chromium libraries and baseline fonts
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git unzip locales fontconfig fonts-dejavu-core \
+            fonts-droid-fallback fonts-noto-mono fonts-ubuntu fonts-urw-base35 \
+            libasound2 libcairo2 libcups2 libdbus-1-3 libdrm2 libgbm1 libglib2.0-0 \
+            libpango-1.0-0 libx11-6 libxcb1 libxext6 libxfixes3 libxi6 libxkbcommon0 libxrandr2
+          locale-gen ja_JP.UTF-8
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.1.0'
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.2.22'
+      - name: Install locked dependencies and headless Chromium
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install chromium --only-shell
+          bash e2e/setup-wsl.sh
+      - name: Run desktop and mobile regression tests
+        env:
+          LANG: ja_JP.UTF-8
+        run: bunx playwright test
+      - name: Save Playwright HTML report and failure diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ github.run_attempt }}
+          path: playwright-report/
+          retention-days: 7
+          if-no-files-found: warn
